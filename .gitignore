@@ -1,0 +1,27 @@
+# Compilaciones
+.build/
+*.app
+*.dmg
+*.log
+DerivedData/
+
+# Copias de los ajustes de este Mac: hacen falta para volver atrás, pero no se publican
+respaldo-*/
+
+# Carpetas de prueba generadas y temporales
+datos-prueba/
+MiArchivos-prueba-*
+*.tmp
+*.ips
+.DS_Store
+
+# Claves y firma
+*.p12
+*.cer
+*.pem
+*.key
+*.mobileprovision
+.env*
+
+# Versiones apartadas al instalar
+.anteriores/
