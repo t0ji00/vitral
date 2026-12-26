@@ -65,3 +65,9 @@ swift run -c release Pruebas datos-prueba                   # motor de archivos
 - `--pruebas CARPETA` trabaja solo en esa carpeta, con Papelera falsa y preferencias en memoria. Las demás opciones (`--captura`, `--medir`, `--sistema`, `--botones`, `--vista`) están descritas en `Sources/MiArchivos/main.swift`.
 - `--predeterminada estado|si|no` equivale al interruptor de Ajustes y cambia el Mac de verdad.
 - Tras ejecutar la copia de `.build/`, `./olvidar-copia.sh` evita que «Abrir con» muestre dos.
+
+## Licencia
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md): puedes usarlo, modificarlo y compartirlo, pero no con fines comerciales.
+
+Required Notice: Copyright t0ji00
