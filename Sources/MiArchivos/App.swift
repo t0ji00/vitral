@@ -24,7 +24,11 @@ final class App: NSObject, NSApplicationDelegate {
     private var guardado: DispatchWorkItem?
     func guardarPronto() {
         guard arrancada, guardado == nil else { return }
-        let w = DispatchWorkItem { [weak self] in self?.guardado = nil; self?.guardar() }
+        let w = DispatchWorkItem { [weak self] in
+            self?.guardado = nil
+            // Con el botón pulsado se está moviendo o estirando la ventana: se guarda al soltar.
+            if NSEvent.pressedMouseButtons & 1 != 0 { self?.guardarPronto() } else { self?.guardar() }
+        }
         guardado = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: w)
     }

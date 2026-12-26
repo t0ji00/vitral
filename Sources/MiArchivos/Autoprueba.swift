@@ -213,6 +213,11 @@ enum Autoprueba {
         si("guardar y recuperar paneles, pestañas y vista", copia.map { NSDictionary(dictionary: $0.guardable).isEqual(to: g) } ?? false, "\(g) / \(String(describing: copia?.guardable))")
         si("un estado dañado abre la carpeta de inicio", Ventana(guardada: ["paneles": [["pestanas": [["ruta": 3]]], [:]], "activo": 9, "marco": "x"]).activo.pestana.url.path == Entorno.inicio.path)
         si("carpetas recientes: sin repetir y como mucho 10", !Ajustes.yo.recientes.isEmpty && Ajustes.yo.recientes.count <= 10 && Set(Ajustes.yo.recientes.map(\.path)).count == Ajustes.yo.recientes.count)
+        // El medidor de arrastre: una ventana que sigue al ratón no da saltos; una que se va y vuelve, dos.
+        func arrastre(_ salto: Bool) -> String {
+            PruebaMover.resumir((0..<200).map { i in let x = CGFloat(i * 8); return .init(t: Double(i) * 0.004, raton: NSPoint(x: x + 300, y: 20), marco: CGRect(x: x + (salto && i == 100 ? 400 : 0), y: 5, width: 900, height: 600), pulsado: true) }, 1, 1, 0, [])
+        }
+        si("medidor: sigue al ratón", arrastre(false).contains("peor 0 pt; saltos 0"), arrastre(false)); si("medidor: ve un salto", arrastre(true).contains("saltos 2"), arrastre(true))
         func en(_ s: String) -> App.Peticion { App.interpretar(URL(string: s)!) }
         si("enlaces válidos", en("miarchivos://abrir?ruta=/a%20b/%C3%B1") == .abrir("/a b/ñ") && en("miarchivos://mostrar?ruta=/a/../b%26c.txt") == .mostrar("/b&c.txt"))
         for m in ["miarchivos://borrar?ruta=/a", "miarchivos://abrir?ruta=a/b", "miarchivos://abrir", "miarchivos://abrir?ruta=/a&ruta=/b", "miarchivos://abrir/x?ruta=/a", "miarchivos://abrir?ruta=/net/servidor", "miarchivos://abrir?ruta=/x/../NET/servidor", "miarchivos://abrir?ruta=/\(String(repeating: "a", count: 1100))", "miarchivos://abrir?ruta=/a%00b", "file:///a", "miarchivos://abrir?ruta=~/x"] { si("rechaza \(m)", en(m) == .mala) }

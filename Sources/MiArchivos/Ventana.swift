@@ -4,6 +4,36 @@ import Quartz
 import SwiftUI
 
 final class VentanaBase: NSWindow {
+    var arrastres = 0
+    /// Con varias pantallas la ventana la lleva Vitral. En las ventanas con contenido bajo la barra de título, macOS recoloca el marco
+    /// en pleno arrastre al cambiar de pantalla, y la ventana salta lejos del ratón. Con una sola pantalla sigue el arrastre de macOS.
+    /// `nil` decide según las pantallas; las pruebas lo fijan.
+    var arrastrePropio: Bool?
+    /// Solo para las pruebas: quién cambia el marco y dónde está el ratón.
+    var alMarcar: ((String) -> Void)?, raton: () -> NSPoint = { NSEvent.mouseLocation }
+    override func setFrame(_ f: NSRect, display d: Bool) { alMarcar?("setFrame \(Int(f.minX)),\(Int(f.minY))"); super.setFrame(f, display: d) }
+    override func performDrag(with e: NSEvent) {
+        arrastres += 1; alMarcar?("performDrag")
+        guard arrastrePropio ?? (NSScreen.screens.count > 1), !styleMask.contains(.fullScreen) else { super.performDrag(with: e); return }
+        // Se agarra por donde se pulsó, no por donde esté ya el ratón.
+        let m = convertPoint(toScreen: e.locationInWindow), agarre = NSPoint(x: m.x - frame.minX, y: m.y - frame.minY)
+        var movida = false
+        while true {
+            guard let x = nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: Date(timeIntervalSinceNow: 0.5), inMode: .eventTracking, dequeue: true) else {
+                // Si macOS no llegó a avisar de que se soltó, se acaba igualmente.
+                if NSEvent.pressedMouseButtons & 1 == 0 { break } else { continue }
+            }
+            let q = raton()
+            // Un clic con un temblor mínimo no mueve la ventana.
+            if movida || hypot(q.x - m.x, q.y - m.y) >= 3 { movida = true; setFrameOrigin(Self.origen(raton: q, agarre: agarre, alto: frame.height)) }
+            if x.type == .leftMouseUp { break }
+        }
+    }
+    /// Sigue al ratón, sin meter la barra de título bajo la barra de menús de la pantalla donde está.
+    static func origen(raton q: NSPoint, agarre g: NSPoint, alto: CGFloat) -> NSPoint {
+        let techo = NSScreen.screens.first { NSMouseInRect(q, $0.frame, false) }?.visibleFrame.maxY ?? .greatestFiniteMagnitude
+        return NSPoint(x: q.x - g.x, y: min(q.y - g.y, techo - alto))
+    }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
     override func keyDown(with e: NSEvent) { if (windowController as? Ventana)?.teclaSuelta(e) != true { super.keyDown(with: e) } }
@@ -130,6 +160,8 @@ final class Ventana: NSWindowController, NSWindowDelegate, NSMenuItemValidation,
     /// Distancia del borde superior al centro de la fila de botones, título y búsqueda.
     static let centroBarra: CGFloat = 27
     private var colocando = false
+    /// Cuántas veces hubo que devolver un botón a su sitio (para las pruebas).
+    private(set) var recolocados = 0
     private var vigilados: [NSView] = []
     private var repaso = false
     /// Otra pasada antes de dibujar, por si macOS seguía colocando la barra cuando se movieron.
@@ -155,7 +187,7 @@ final class Ventana: NSWindowController, NSWindowDelegate, NSMenuItemValidation,
             if barra.frame != caja.bounds { barra.frame = caja.bounds; cambio = true }
             for (i, x) in b.enumerated() {
                 let o = NSPoint(x: Self.margenBotones + CGFloat(i) * Self.separacionEstandar, y: (alto - x.frame.height) / 2)
-                if x.frame.origin != o { x.setFrameOrigin(o); cambio = true }
+                if x.frame.origin != o { x.setFrameOrigin(o); cambio = true; recolocados += 1 }
             }
             if !cambio { break }
             repasar()

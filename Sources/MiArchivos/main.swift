@@ -8,6 +8,7 @@ import Nucleo
 //   --sistema REGISTRO [--disco MONTAJE]  prueba la Papelera real, Vista Rápida, enlaces y expulsar, con archivos propios (requiere --pruebas)
 //   --botones REGISTRO           comprueba los botones de cerrar, minimizar y zoom en ventanas reales (requiere --pruebas)
 //   --vista REGISTRO             prueba la barra espaciadora y el panel de vista previa en ventanas reales (requiere --pruebas)
+//   --mover REGISTRO [--solo-vitral]  mide el paso de una pantalla a otra, junto a una ventana estándar (requiere --pruebas)
 //   --predeterminada estado|si|no  consulta o cambia si las carpetas se abren con esta app (de verdad: no va con --pruebas)
 //   --medir                      mide apertura, desplazamiento y reposo con la carpeta «Diez mil» (requiere --pruebas)
 let args = CommandLine.arguments
@@ -40,6 +41,7 @@ app.setActivationPolicy(.regular)
 if args.contains("--medir"), Entorno.pruebas { delegado.alArrancar = { Medidor.empezar($0) } }
 if let i = args.firstIndex(of: "--sistema"), args.count > i + 1, Entorno.pruebas { delegado.alArrancar = { PruebaSistema.empezar($0, delegado, args[i + 1]) } }
 if let i = args.firstIndex(of: "--botones"), args.count > i + 1, Entorno.pruebas { delegado.alArrancar = { PruebaBotones.empezar($0, delegado, args[i + 1]) } }
+if let i = args.firstIndex(of: "--mover"), args.count > i + 1, Entorno.pruebas { delegado.alArrancar = { PruebaMover.empezar($0, args[i + 1]) } }
 if let i = args.firstIndex(of: "--vista"), args.count > i + 1, Entorno.pruebas {
     // Las muestras se crean antes de abrir la ventana, para no perder el foco esperando.
     if args.contains(where: ["--panel", "--consumo", "--disco"].contains) { PruebaVista.muestras() }
